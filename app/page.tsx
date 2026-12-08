@@ -86,7 +86,7 @@ export default function Home() {
         setStatus(`Uploading ${index + 1} of ${transfer.files.length}: ${localFile.name}`);
         await new Promise<void>((resolve, reject) => {
           const upload = new tus.Upload(localFile, {
-            endpoint: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/upload/resumable`,
+            endpoint: `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(".supabase.co", ".storage.supabase.co")}/storage/v1/upload/resumable/sign`,
             chunkSize: 6 * 1024 * 1024,
             retryDelays: [0, 3000, 5000, 10000, 20000],
             headers: {
