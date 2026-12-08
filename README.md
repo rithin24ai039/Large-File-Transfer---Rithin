@@ -13,7 +13,7 @@ A minimal SwissTransfer-inspired file and folder sharing app built with Next.js,
 ## Setup
 1. Create a Supabase project and run `supabase/schema.sql` in its SQL Editor.
 2. Copy `.env.example` to `.env.local` and fill in the Supabase URL, publishable/anon key, service-role key and a random CRON_SECRET.
-3. Set `NEXT_PUBLIC_SUPABASE_URL` to `https://YOUR_PROJECT_REF.storage.supabase.co`? No: use the project API URL in `SUPABASE_URL`; the browser TUS endpoint is derived from `NEXT_PUBLIC_SUPABASE_URL`.
+3. Set `SUPABASE_URL` to the project API URL (`https://YOUR_PROJECT_REF.supabase.co`) and `NEXT_PUBLIC_SUPABASE_URL` to the direct Storage host (`https://YOUR_PROJECT_REF.storage.supabase.co`).
 4. Install dependencies with `npm install`, then run `npm run dev`.
 5. Add the same environment variables to Vercel before deploying.
 
