@@ -7,6 +7,30 @@ type PickedFile = File & { webkitRelativePath?: string };
 type UploadItem = { id: string; path: string; token: string; file: { name: string; size: number } };
 type CreatedTransfer = { token: string; files: UploadItem[]; expiresAt: string };
 
+function readDroppedEntry(entry: FileSystemEntry, parentPath = ""): Promise<PickedFile[]> {
+  return new Promise((resolve, reject) => {
+    if (entry.isFile) {
+      (entry as FileSystemFileEntry).file((file) => {
+        Object.defineProperty(file, "webkitRelativePath", { value: parentPath + file.name });
+        resolve([file as PickedFile]);
+      }, reject);
+      return;
+    }
+    if (entry.isDirectory) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      const children: FileSystemEntry[] = [];
+      const readBatch = () => reader.readEntries((batch) => {
+        if (batch.length) { children.push(...batch); readBatch(); return; }
+        Promise.all(children.map((child) => readDroppedEntry(child, parentPath + entry.name + "/")))
+          .then((groups) => resolve(groups.flat())).catch(reject);
+      }, reject);
+      readBatch();
+      return;
+    }
+    resolve([]);
+  });
+}
+
 function readableSize(bytes: number) {
   if (bytes < 1024) return bytes + " B";
   const units = ["KB", "MB", "GB", "TB"];
@@ -118,7 +142,14 @@ export default function Home() {
         <div className={`dropzone ${dragging ? "active" : ""}`}
           onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
-          onDrop={(event) => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }}>
+          onDrop={(event) => {
+            event.preventDefault(); setDragging(false);
+            const items = Array.from(event.dataTransfer.items) as (DataTransferItem & { webkitGetAsEntry?: () => FileSystemEntry | null })[];
+            const entries = items.map((item) => item.webkitGetAsEntry?.()).filter((entry): entry is FileSystemEntry => Boolean(entry));
+            if (entries.length) Promise.all(entries.map((entry) => readDroppedEntry(entry)))
+              .then((groups) => addFiles(groups.flat())).catch(() => setError("Could not read that folder. Please use Choose folder instead."));
+            else addFiles(event.dataTransfer.files);
+          }}>
           <div className="upload-icon">
             <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"/></svg>
           </div>
