@@ -15,7 +15,7 @@ export async function POST(_request: NextRequest, context: Context) {
   }
   const { count } = await supabaseAdmin.from("transfer_files").select("*", { count: "exact", head: true }).eq("transfer_id", transfer.id);
   const { error: updateError } = await supabaseAdmin.from("transfers")
-    .update({ status: "ready", total_files: count ?? 0 }).eq("id", transfer.id);
+    .update({ status: "ready", total_files: count ?? 0, expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() }).eq("id", transfer.id);
   if (updateError) return NextResponse.json({ error: "Could not finalize transfer." }, { status: 500 });
   return NextResponse.json({ success: true });
 }
