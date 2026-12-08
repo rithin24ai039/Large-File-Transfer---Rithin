@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import * as tus from "tus-js-client";
 
 type PickedFile = File & { webkitRelativePath?: string };
-type UploadItem = { id: string; path: string; token: string; file: PickedFile };
+type UploadItem = { id: string; path: string; token: string; file: { name: string; size: number } };
 type CreatedTransfer = { token: string; files: UploadItem[]; expiresAt: string };
 
 function readableSize(bytes: number) {
@@ -58,9 +58,10 @@ export default function Home() {
 
       for (let index = 0; index < transfer.files.length; index++) {
         const item = transfer.files[index];
-        setStatus(`Uploading ${index + 1} of ${transfer.files.length}: ${item.file.name}`);
+        const localFile = files[index];
+        setStatus(`Uploading ${index + 1} of ${transfer.files.length}: ${localFile.name}`);
         await new Promise<void>((resolve, reject) => {
-          const upload = new tus.Upload(item.file, {
+          const upload = new tus.Upload(localFile, {
             endpoint: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/upload/resumable`,
             chunkSize: 6 * 1024 * 1024,
             retryDelays: [0, 3000, 5000, 10000, 20000],
@@ -73,7 +74,7 @@ export default function Home() {
             metadata: {
               bucketName: "transfers",
               objectName: item.path,
-              contentType: item.file.type || "application/octet-stream",
+              contentType: localFile.type || "application/octet-stream",
               cacheControl: "3600",
             },
             onError: (uploadError) => reject(uploadError),
@@ -81,7 +82,7 @@ export default function Home() {
               const current = completedBytes + uploaded;
               setProgress(totalBytes ? Math.min(99, Math.round((current / totalBytes) * 100)) : 0);
             },
-            onSuccess: () => { completedBytes += item.file.size; resolve(); },
+            onSuccess: () => { completedBytes += localFile.size; resolve(); },
           });
           upload.start();
         });
@@ -125,7 +126,7 @@ export default function Home() {
           <div className="drop-help">Choose individual files or an entire project folder</div>
           <div className="actions">
             <button className="primary" onClick={() => inputRef.current?.click()}>Choose files</button>
-            <button className="secondary" onClick={() => inputRef.current?.click()}>Choose folder</button>
+            <button className="secondary" onClick={() => { const picker = document.getElementById("folder-picker") as HTMLInputElement | null; picker?.setAttribute("webkitdirectory", ""); picker?.click(); }}>Choose folder</button>
           </div>
           <input ref={inputRef} hidden type="file" multiple onChange={(event) => { addFiles(event.target.files || []); event.target.value = ""; }} />
           <input hidden id="folder-picker" type="file" multiple onChange={(event) => { addFiles(event.target.files || []); event.target.value = ""; }} />
